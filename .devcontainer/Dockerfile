@@ -23,8 +23,16 @@ RUN apt-get update -qq \
     postgresql-client \
     poppler-utils \
     procps \
+    rsync \
     vim \
   && rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+# Optional local trust root for development behind an HTTPS proxy.
+RUN --mount=type=secret,id=local_ca \
+  if [ -s /run/secrets/local_ca ]; then \
+    cp /run/secrets/local_ca /usr/local/share/ca-certificates/local-development.crt \
+    && update-ca-certificates; \
+  fi
 
 RUN gem install bundler foreman
 

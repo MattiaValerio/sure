@@ -15,4 +15,7 @@ config/credentials.yml.enc diff=rails_credentials
 bin/* text eol=lf
 *.sh text eol=lf
 *.rb text eol=lf
+*.erb text eol=lf
+config.ru text eol=lf
+*.pdf binary
 .devcontainer/.bashrc text eol=lf

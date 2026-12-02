@@ -1,0 +1,100 @@
+name: sure-dev
+
+x-app: &app
+  image: sure-local-development
+  build:
+    context: .
+    dockerfile: .devcontainer/Dockerfile
+    secrets:
+      - local_ca
+  working_dir: /workspace
+  env_file: .env.development.local
+  environment:
+    RAILS_ENV: development
+    DB_HOST: db
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: local-development-only
+    REDIS_URL: redis://redis:6379/1
+    BUNDLE_PATH: /bundle
+    PORT: "3100"
+    BINDING: 0.0.0.0
+  volumes:
+    - source:/workspace
+    - ./.git:/workspace/.git:ro
+    - bundle:/bundle
+    - node_modules:/workspace/node_modules
+    - storage:/workspace/storage
+    - tmp:/workspace/tmp
+    - logs:/workspace/log
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    command: bundle exec ruby bin/rails server -b 0.0.0.0 -p 3100 --pid /dev/null
+    ports:
+      - "127.0.0.1:3100:3100"
+    develop:
+      watch:
+        - action: sync
+          path: .
+          target: /workspace
+          initial_sync: true
+          ignore:
+            - .git/
+            - .env*
+            - node_modules/
+            - storage/
+            - tmp/
+            - log/
+            - app/assets/builds/
+            - public/assets/
+            - .codegraph/
+  worker:
+    <<: *app
+    command: bundle exec sidekiq
+  css:
+    <<: *app
+    command: bundle exec ruby bin/rails tailwindcss:watch[poll]
+    stdin_open: true
+    tty: true
+  db:
+    image: pgvector/pgvector:pg16-trixie
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: local-development-only
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7.4-alpine
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+secrets:
+  local_ca:
+    file: ${SURE_DEV_CA_FILE:-.devcontainer/local-ca.empty}
+
+volumes:
+  source:
+  postgres:
+  redis:
+  bundle:
+  node_modules:
+  storage:
+  tmp:
+  logs:
