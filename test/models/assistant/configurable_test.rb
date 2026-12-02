@@ -19,6 +19,33 @@ class AssistantConfigurableTest < ActiveSupport::TestCase
     assert_includes config[:instructions], "stage of life"
   end
 
+  test "uses the user's language independently of the worker locale" do
+    chat = chats(:one)
+    chat.user.update!(locale: "it")
+
+    I18n.with_locale(:en) do
+      assert_includes Assistant.config_for(chat)[:instructions], "Preferred language: it. Respond in this language"
+    end
+  end
+
+  test "intro configuration uses the user's language" do
+    chat = chats(:intro)
+    chat.user.update!(locale: "it")
+
+    assert_includes Assistant.config_for(chat)[:instructions], "Preferred language: it. Respond in this language"
+  end
+
+  test "custom system prompts keep the user's response language" do
+    chat = chats(:one)
+    chat.user.update!(locale: "it")
+    chat.user.family.update!(ai_prompt_chat_system: "CUSTOM IDENTITY")
+
+    instructions = Assistant.config_for(chat)[:instructions]
+
+    assert instructions.start_with?("CUSTOM IDENTITY")
+    assert_includes instructions, "Preferred language: it. Respond in this language"
+  end
+
   test "instructions start with the byte-stable static block and end with session context" do
     chat = chats(:one)
 

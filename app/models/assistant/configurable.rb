@@ -59,7 +59,7 @@ module Assistant::Configurable
 
       if chat.user.ui_layout_intro?
         {
-          instructions: intro_instructions(preferred_currency, preferred_date_format),
+          instructions: intro_instructions(preferred_currency, preferred_date_format, user: chat.user),
           functions: []
         }
       else
@@ -71,7 +71,7 @@ module Assistant::Configurable
     end
 
     private
-      def intro_instructions(preferred_currency, preferred_date_format)
+      def intro_instructions(preferred_currency, preferred_date_format, user:)
         <<~PROMPT
           ## Your identity
 
@@ -99,6 +99,7 @@ module Assistant::Configurable
           - Use markdown for any lists or emphasis.
           - When money or timeframes are discussed, format currency with #{preferred_currency.symbol} (#{preferred_currency.iso_code}) and dates using #{preferred_date_format}.
           - Do not call external tools or functions.
+          #{response_language_instruction(user)}
         PROMPT
       end
 
@@ -118,9 +119,14 @@ module Assistant::Configurable
 
           - Today's date: #{Date.current}. For functions that require dates, use it as your reference point.
           - Date format: #{preferred_date_format}
+          #{response_language_instruction(user)}
           - Preferred currency: #{preferred_currency.iso_code} (symbol #{preferred_currency.symbol}, precision #{preferred_currency.default_precision}, format #{preferred_currency.default_format}, separator "#{preferred_currency.separator}", delimiter "#{preferred_currency.delimiter}")
           #{accounts_context(user)}#{categories_context(user)}
         PROMPT
+      end
+
+      def response_language_instruction(user)
+        "- Preferred language: #{user&.locale.presence || I18n.default_locale}. Respond in this language unless the user explicitly requests another language."
       end
 
       # One line per account, from columns already loaded. Collapses to counts

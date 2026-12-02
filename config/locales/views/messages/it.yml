@@ -1,6 +1,9 @@
 ---
 it:
   messages:
+    create:
+      chat_not_found: "Questa chat non è più disponibile."
     chat_form:
       placeholder: "Chiedi qualsiasi cosa ..."
+      coming_soon: "Prossimamente"
       disclaimer: "Le risposte IA sono solo informative. Non costituiscono consulenza finanziaria!"
