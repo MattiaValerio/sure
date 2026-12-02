@@ -24,7 +24,7 @@ class AssistantConfigurableTest < ActiveSupport::TestCase
     chat.user.update!(locale: "it")
 
     I18n.with_locale(:en) do
-      assert_includes Assistant.config_for(chat)[:instructions], "Preferred language: it. Respond in this language"
+      assert_includes Assistant.config_for(chat)[:instructions], "Response language: Italian (locale: it). Write all responses in this language"
     end
   end
 
@@ -32,7 +32,7 @@ class AssistantConfigurableTest < ActiveSupport::TestCase
     chat = chats(:intro)
     chat.user.update!(locale: "it")
 
-    assert_includes Assistant.config_for(chat)[:instructions], "Preferred language: it. Respond in this language"
+    assert_includes Assistant.config_for(chat)[:instructions], "Response language: Italian (locale: it). Write all responses in this language"
   end
 
   test "custom system prompts keep the user's response language" do
@@ -43,7 +43,15 @@ class AssistantConfigurableTest < ActiveSupport::TestCase
     instructions = Assistant.config_for(chat)[:instructions]
 
     assert instructions.start_with?("CUSTOM IDENTITY")
-    assert_includes instructions, "Preferred language: it. Respond in this language"
+    assert_includes instructions, "Response language: Italian (locale: it). Write all responses in this language"
+  end
+
+  test "uses the family language when the user has no language preference" do
+    chat = chats(:one)
+    chat.user.update!(locale: nil)
+    chat.user.family.update!(locale: "it")
+
+    assert_includes Assistant.config_for(chat)[:instructions], "Response language: Italian (locale: it)"
   end
 
   test "instructions start with the byte-stable static block and end with session context" do

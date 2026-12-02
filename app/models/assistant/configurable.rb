@@ -126,7 +126,10 @@ module Assistant::Configurable
       end
 
       def response_language_instruction(user)
-        "- Preferred language: #{user&.locale.presence || I18n.default_locale}. Respond in this language unless the user explicitly requests another language."
+        locale = user&.locale.presence || user&.family&.locale.presence || I18n.default_locale
+        language = LanguagesHelper::LANGUAGE_MAPPING.fetch(locale.to_sym, locale.to_s)
+
+        "- Response language: #{language} (locale: #{locale}). Write all responses in this language, even when the user's message is in another language, unless the user explicitly asks you to respond in a different language."
       end
 
       # One line per account, from columns already loaded. Collapses to counts
