@@ -237,6 +237,12 @@ class Settings::ProvidersController < ApplicationController
     FAMILY_PANEL_KEYS = FAMILY_PANELS.map { |p| p[:key] }.freeze
     FAMILY_PANELS_BY_KEY = FAMILY_PANELS.index_by { |p| p[:key] }.freeze
 
+    # Keep existing connections manageable while limiting new connections to
+    # European and global providers.
+    NON_EUROPEAN_PROVIDER_KEYS = %w[
+      akahu up simplefin mercury brex coinspot snaptrade sophtron plaid questrade redbark
+    ].freeze
+
     # Maps panel key → ActiveRecord model name for sync health queries
     PANEL_SYNCABLE_TYPES = {
       "akahu"          => "AkahuItem",
@@ -378,7 +384,9 @@ class Settings::ProvidersController < ApplicationController
 
       @connected        = entries.select { |e| e[:summary][:status] == :ok }
       @needs_attention  = entries.select { |e| [ :warn, :err ].include?(e[:summary][:status]) }
-      @available        = entries.select { |e| e[:summary][:status] == :off }
+      @available        = entries.select do |entry|
+        entry[:summary][:status] == :off && !NON_EUROPEAN_PROVIDER_KEYS.include?(entry[:provider_key].to_s)
+      end
       @can_sync_all = (@connected + @needs_attention).any? { |entry| entry[:sync_supported] != false }
 
       @health = view_context.provider_health_strip(connected: @connected, needs_attention: @needs_attention)

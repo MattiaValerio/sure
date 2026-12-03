@@ -243,15 +243,15 @@ class Settings::ProvidersControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "brex-providers-panel"
   end
 
-  test "shows Brex as available when family has no Brex connections" do
+  test "hides non-European providers when the family has no connections" do
     sign_in users(:empty)
 
     get settings_providers_url
 
     assert_response :success
-    assert_includes response.body, "Brex"
-    assert_includes response.body, I18n.t("settings.providers.taglines.brex")
-    assert_includes response.body, connect_form_settings_providers_path(provider_key: "brex")
+    %w[akahu up simplefin mercury brex coinspot snaptrade sophtron plaid questrade redbark].each do |key|
+      assert_select "a[href=?]", connect_form_settings_providers_path(provider_key: key), count: 0
+    end
     refute_includes response.body, "Test Brex Connection"
   end
 
@@ -290,13 +290,13 @@ class Settings::ProvidersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "lists Wise and CoinSpot as available when the family has no connections" do
+  test "lists European and global providers as available when the family has no connections" do
     sign_in users(:empty)
 
     get settings_providers_url
 
     assert_response :success
-    %w[wise coinspot].each do |key|
+    %w[wise enable_banking truelayer trade_republic trading212 monobank fio].each do |key|
       assert_select "details##{key}-connection", count: 0
       assert_select "a[href=?]", connect_form_settings_providers_path(provider_key: key)
     end
